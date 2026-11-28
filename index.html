@@ -1,0 +1,953 @@
+```html
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Absensi Futsal - Manajemen Pertandingan & Patungan</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome untuk Ikon Sporty -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        pitch: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            800: '#065f46',
+                            900: '#064e3b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans antialiased pb-24">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-4 right-4 left-4 sm:left-auto sm:w-80 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Header / Hero Banner -->
+    <header class="bg-gradient-to-br from-pitch-900 via-pitch-800 to-slate-900 text-white shadow-lg sticky top-0 z-30">
+        <div class="max-w-3xl mx-auto px-4 py-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-pitch-500/20 border border-pitch-400/30 flex items-center justify-center text-pitch-400 text-xl shadow-inner">
+                    <i class="fa-solid fa-futbol fa-spin" style="--fa-animation-duration: 12s;"></i>
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-lg tracking-tight leading-none flex items-center gap-1.5">
+                        ABSENSI FUTSAL <span class="text-[10px] bg-pitch-500 text-white px-1.5 py-0.5 rounded-md font-bold uppercase">PRO</span>
+                    </h1>
+                    <p class="text-xs text-pitch-200 mt-0.5">Admin Match & Patungan Tracker</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="openResetModal()" class="p-2.5 rounded-xl bg-white/10 hover:bg-rose-500/80 text-white text-xs font-medium transition flex items-center gap-1.5 active:scale-95" title="Reset Jadwal Baru">
+                    <i class="fa-solid fa-rotate-right"></i>
+                    <span class="hidden sm:inline">Reset Pekan</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-3xl mx-auto px-4 pt-5 space-y-5">
+
+        <!-- 1. INFO PERTANDINGAN CARD -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+            <div class="bg-slate-50 px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-pitch-500 animate-pulse"></span>
+                    <h2 class="font-bold text-sm text-slate-700 uppercase tracking-wider">Info Pertandingan</h2>
+                </div>
+                <button id="btn-toggle-edit-match" onclick="toggleEditMatch()" class="text-xs font-semibold text-pitch-600 hover:text-pitch-700 bg-pitch-50 hover:bg-pitch-100 px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-pen-to-square"></i> Edit Info
+                </button>
+            </div>
+
+            <!-- View Mode Info Pertandingan -->
+            <div id="match-view-mode" class="p-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
+                        <div class="w-9 h-9 rounded-lg bg-pitch-100 text-pitch-700 flex items-center justify-center shrink-0 mt-0.5">
+                            <i class="fa-regular fa-calendar-check"></i>
+                        </div>
+                        <div>
+                            <p class="text-[11px] font-semibold text-slate-400 uppercase">Jadwal Main</p>
+                            <p id="disp-date" class="font-bold text-slate-800 text-sm mt-0.5">-</p>
+                            <p id="disp-time" class="text-xs font-medium text-pitch-600 mt-0.5">-</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
+                        <div class="w-9 h-9 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center shrink-0 mt-0.5">
+                            <i class="fa-solid fa-location-dot"></i>
+                        </div>
+                        <div>
+                            <p class="text-[11px] font-semibold text-slate-400 uppercase">Lokasi Lapangan</p>
+                            <p id="disp-location" class="font-bold text-slate-800 text-sm mt-0.5">-</p>
+                            <p class="text-xs text-slate-500 mt-0.5">Target: <span id="disp-target" class="font-bold text-slate-700">12</span> Pemain</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Edit Mode Info Pertandingan -->
+            <form id="match-edit-mode" onsubmit="saveMatchInfo(event)" class="p-4 space-y-3 hidden bg-pitch-50/40">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Main</label>
+                        <input type="date" id="input-date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-pitch-500 focus:border-pitch-500 outline-none bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Jam Kick-off</label>
+                        <input type="text" id="input-time" placeholder="Contoh: 20:00 - 22:00 WIB" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-pitch-500 focus:border-pitch-500 outline-none bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Lokasi / Nama Lapangan</label>
+                        <input type="text" id="input-location" placeholder="Contoh: Zona Futsal Lap. A" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-pitch-500 focus:border-pitch-500 outline-none bg-white">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Total Sewa (Rp)</label>
+                            <input type="number" id="input-cost" min="0" step="1000" placeholder="350000" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-pitch-500 focus:border-pitch-500 outline-none bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Target Pemain</label>
+                            <select id="input-target" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-pitch-500 focus:border-pitch-500 outline-none bg-white">
+                                <option value="10">10 Pemain (5v5)</option>
+                                <option value="12">12 Pemain (2 Tim)</option>
+                                <option value="14">14 Pemain (2 Tim)</option>
+                                <option value="15">15 Pemain (3 Tim)</option>
+                                <option value="18">18 Pemain (3 Tim)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="toggleEditMatch()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-white border border-slate-300 hover:bg-slate-50">Batal</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-pitch-600 hover:bg-pitch-700 shadow-sm">Simpan Jadwal</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- 2. KALKULATOR PATUNGAN OTOMATIS -->
+        <section class="bg-gradient-to-br from-slate-900 to-slate-800 rounded-2xl p-4 text-white shadow-md relative overflow-hidden">
+            <div class="absolute -right-6 -bottom-6 text-white/5 text-8xl pointer-events-none">
+                <i class="fa-solid fa-wallet"></i>
+            </div>
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-pitch-400 flex items-center gap-1.5">
+                    <i class="fa-solid fa-calculator"></i> Kalkulator Patungan Otomatis
+                </h2>
+                <span id="badge-quota" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-pitch-500/20 text-pitch-300 border border-pitch-500/30">
+                    0 / 12 Hadir
+                </span>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 relative z-10">
+                <div class="bg-white/10 backdrop-blur-sm rounded-xl p-3 border border-white/10">
+                    <p class="text-[11px] text-slate-300">Total Sewa</p>
+                    <p id="calc-total-cost" class="font-bold text-sm sm:text-base text-white mt-0.5">Rp 0</p>
+                </div>
+                <div class="bg-pitch-500/20 backdrop-blur-sm rounded-xl p-3 border border-pitch-400/30">
+                    <p class="text-[11px] text-pitch-200">Patungan / Orang</p>
+                    <p id="calc-per-person" class="font-extrabold text-sm sm:text-base text-pitch-300 mt-0.5">Rp 0</p>
+                </div>
+                <div class="bg-white/10 backdrop-blur-sm rounded-xl p-3 border border-white/10">
+                    <p class="text-[11px] text-slate-300">Terkumpul (<span id="calc-paid-count">0</span> org)</p>
+                    <p id="calc-collected" class="font-bold text-sm sm:text-base text-emerald-400 mt-0.5">Rp 0</p>
+                </div>
+                <div class="bg-white/10 backdrop-blur-sm rounded-xl p-3 border border-white/10">
+                    <p class="text-[11px] text-slate-300">Kekurangan Dana</p>
+                    <p id="calc-shortage" class="font-bold text-sm sm:text-base text-rose-400 mt-0.5">Rp 0</p>
+                </div>
+            </div>
+            
+            <!-- Progress Bar Pembayaran -->
+            <div class="mt-3.5">
+                <div class="flex justify-between text-[11px] text-slate-300 mb-1">
+                    <span>Progress Kas Lapangan</span>
+                    <span id="calc-progress-text" class="font-bold text-pitch-300">0%</span>
+                </div>
+                <div class="w-full bg-slate-700 rounded-full h-2 overflow-hidden">
+                    <div id="calc-progress-bar" class="bg-gradient-to-r from-pitch-500 to-emerald-400 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- NAVIGATION TABS (Daftar Absensi vs Acak Tim) -->
+        <div class="flex p-1 bg-slate-200/80 rounded-xl">
+            <button id="tab-btn-absensi" onclick="switchTab('absensi')" class="flex-1 py-2.5 text-xs sm:text-sm font-bold rounded-lg bg-white text-pitch-700 shadow-sm transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-clipboard-user"></i> Daftar Absensi (<span id="tab-count-all">0</span>)
+            </button>
+            <button id="tab-btn-teams" onclick="switchTab('teams')" class="flex-1 py-2.5 text-xs sm:text-sm font-bold rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-shuffle"></i> Acak Tim Adil
+            </button>
+        </div>
+
+        <!-- TAB 1: TAMBAH PEMAIN & DAFTAR ABSENSI -->
+        <div id="view-absensi" class="space-y-4">
+            <!-- Form Tambah Pemain -->
+            <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3 flex items-center gap-1.5">
+                    <i class="fa-solid fa-user-plus text-pitch-600"></i> Tambah Pemain Baru
+                </h3>
+                <form onsubmit="addPlayer(event)" class="space-y-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                        <div class="sm:col-span-5">
+                            <input type="text" id="player-name" placeholder="Nama / Panggilan Pemain..." required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-pitch-500 focus:border-pitch-500 outline-none">
+                        </div>
+                        <div class="sm:col-span-3">
+                            <select id="player-pos" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-pitch-500 focus:border-pitch-500 outline-none bg-white">
+                                <option value="Bebas">⚽ Posisi: Bebas</option>
+                                <option value="Kiper">🧤 Kiper (GK)</option>
+                                <option value="Anchor">🛡️ Anchor</option>
+                                <option value="Flank">⚡ Flank</option>
+                                <option value="Pivot">🎯 Pivot</option>
+                            </select>
+                        </div>
+                        <div class="sm:col-span-4">
+                            <select id="player-status" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-pitch-500 focus:border-pitch-500 outline-none bg-white">
+                                <option value="Hadir">✅ Hadir / Fix</option>
+                                <option value="Cadangan">⏳ Cadangan / WL</option>
+                                <option value="Batal">❌ Batal</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between pt-1">
+                        <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                            <input type="checkbox" id="player-paid" class="w-4 h-4 rounded text-pitch-600 focus:ring-pitch-500 border-slate-300">
+                            <span class="text-xs font-semibold text-slate-600">Sudah Bayar (Lunas)</span>
+                        </label>
+                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-pitch-600 hover:bg-pitch-700 active:scale-95 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-2">
+                            <i class="fa-solid fa-plus"></i> Masukkan List
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- Filter Status Cepat -->
+            <div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+                <button onclick="setFilter('ALL')" id="filter-ALL" class="filter-chip px-3 py-1.5 rounded-full text-xs font-bold bg-slate-800 text-white whitespace-nowrap transition">Semua</button>
+                <button onclick="setFilter('Hadir')" id="filter-Hadir" class="filter-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200 whitespace-nowrap transition">✅ Hadir (<span id="count-hadir">0</span>)</button>
+                <button onclick="setFilter('Cadangan')" id="filter-Cadangan" class="filter-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200 whitespace-nowrap transition">⏳ Cadangan (<span id="count-cadangan">0</span>)</button>
+                <button onclick="setFilter('BelumBayar')" id="filter-BelumBayar" class="filter-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200 whitespace-nowrap transition">💸 Belum Bayar (<span id="count-unpaid">0</span>)</button>
+            </div>
+
+            <!-- List Pemain -->
+            <div id="player-list-container" class="space-y-2.5">
+                <!-- Dirender via JS -->
+            </div>
+        </div>
+
+        <!-- TAB 2: ACAK TIM OTOMATIS (TEAM GENERATOR) -->
+        <div id="view-teams" class="hidden space-y-4">
+            <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-base flex items-center gap-2">
+                            <i class="fa-solid fa-people-group text-pitch-600"></i> Pembagian Tim Otomatis
+                        </h3>
+                        <p class="text-xs text-slate-500 mt-0.5">Hanya mengacak pemain berstatus <b>Hadir</b> & membagi Kiper secara merata.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <select id="team-count-select" onchange="generateTeams()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-slate-50 outline-none focus:ring-2 focus:ring-pitch-500">
+                            <option value="2">2 Tim (A vs B)</option>
+                            <option value="3">3 Tim (A, B, C)</option>
+                        </select>
+                        <button onclick="generateTeams()" class="px-4 py-2 rounded-xl bg-pitch-600 hover:bg-pitch-700 active:scale-95 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-dice"></i> Acak Ulang
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Hasil Pembagian Tim -->
+                <div id="teams-output" class="grid grid-cols-1 md:grid-cols-2 gap-3.5 mt-4">
+                    <!-- Dirender via JS -->
+                </div>
+            </section>
+        </div>
+
+    </main>
+
+    <!-- FLOATING BOTTOM ACTION BAR (SHARE TO WHATSAPP) -->
+    <div class="fixed bottom-0 left-0 right-0 bg-white/90 backdrop-blur-md border-t border-slate-200 p-3 z-30 shadow-[0_-4px_15px_rgba(0,0,0,0.05)]">
+        <div class="max-w-3xl mx-auto flex items-center gap-2.5">
+            <button onclick="copyWhatsAppSummary()" class="flex-1 bg-[#25D366] hover:bg-[#1ebe5d] active:scale-[0.99] text-white font-extrabold py-3 px-4 rounded-xl shadow-md transition flex items-center justify-center gap-2 text-sm">
+                <i class="fa-brands fa-whatsapp text-xl"></i>
+                <span>Copy Format Absensi WhatsApp</span>
+            </button>
+            <button onclick="copyWhatsAppTeams()" class="bg-slate-800 hover:bg-slate-900 active:scale-[0.99] text-white font-bold py-3 px-3.5 rounded-xl shadow-md transition flex items-center justify-center gap-1.5 text-xs sm:text-sm" title="Copy Susunan Tim ke WA">
+                <i class="fa-solid fa-shirt"></i>
+                <span class="hidden sm:inline">Copy Tim</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- CUSTOM CONFIRMATION MODAL FOR RESET -->
+    <div id="reset-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl transform transition-all">
+            <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center text-xl mb-3">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h3 class="font-bold text-lg text-slate-900">Reset Data Pertandingan?</h3>
+            <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                Pilih tindakan reset untuk memulai jadwal futsal pekan berikutnya:
+            </p>
+            <div class="mt-4 space-y-2">
+                <button onclick="resetAttendanceOnly()" class="w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs transition text-left flex items-center justify-between">
+                    <span>Reset Status & Bayar Saja (Nama Tetap)</span>
+                    <i class="fa-solid fa-arrow-rotate-left"></i>
+                </button>
+                <button onclick="resetAllData()" class="w-full py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs transition text-left flex items-center justify-between">
+                    <span>Hapus Semua Pemain (Kosongkan List)</span>
+                    <i class="fa-solid fa-trash-can"></i>
+                </button>
+                <button onclick="closeResetModal()" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition mt-2">
+                    Batal
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // --- 1. STATE & DEFAULT DATA ---
+        const STORAGE_KEY = 'absensi_futsal_pro_v1';
+
+        const defaultState = {
+            matchInfo: {
+                date: new Date(Date.now() + 86400000 * 2).toISOString().split('T')[0], // 2 hari dari sekarang
+                time: '20:00 - 22:00 WIB',
+                location: 'Champion Futsal Arena - Lap. 2',
+                totalCost: 360000,
+                targetPlayers: 12
+            },
+            players: [
+                { id: 1, name: 'Rizky Pratama', pos: 'Kiper', status: 'Hadir', paid: true },
+                { id: 2, name: 'Dimas Anggara', pos: 'Anchor', status: 'Hadir', paid: true },
+                { id: 3, name: 'Fajar Nugroho', pos: 'Flank', status: 'Hadir', paid: true },
+                { id: 4, name: 'Bima Sakti', pos: 'Pivot', status: 'Hadir', paid: false },
+                { id: 5, name: 'Hendra Setiawan', pos: 'Kiper', status: 'Hadir', paid: true },
+                { id: 6, name: 'Arif Budiman', pos: 'Flank', status: 'Hadir', paid: false },
+                { id: 7, name: 'Reza Rahadian', pos: 'Anchor', status: 'Hadir', paid: true },
+                { id: 8, name: 'Kevin Sanjaya', pos: 'Bebas', status: 'Hadir', paid: false },
+                { id: 9, name: 'Bagas Kara', pos: 'Pivot', status: 'Hadir', paid: true },
+                { id: 10, name: 'Yoga Pratama', pos: 'Flank', status: 'Hadir', paid: false },
+                { id: 11, name: 'Dani Saputra', pos: 'Bebas', status: 'Cadangan', paid: false },
+                { id: 12, name: 'Ilham Kurniawan', pos: 'Anchor', status: 'Batal', paid: false }
+            ],
+            generatedTeams: []
+        };
+
+        let appState = loadState();
+        let currentFilter = 'ALL';
+
+        // --- 2. LOCAL STORAGE HELPERS ---
+        function loadState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    return JSON.parse(saved);
+                }
+            } catch (e) {
+                console.error("Gagal memuat data dari LocalStorage:", e);
+            }
+            return JSON.parse(JSON.stringify(defaultState));
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                showToast('Gagal menyimpan ke penyimpanan lokal', 'error');
+            }
+        }
+
+        // --- 3. FORMATTING UTILITIES ---
+        function formatRupiah(num) {
+            return new Intl.NumberFormat('id-ID', {
+                style: 'currency',
+                currency: 'IDR',
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0
+            }).format(num);
+        }
+
+        function formatDateIndo(dateStr) {
+            if (!dateStr) return '-';
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            const dateObj = new Date(dateStr + 'T00:00:00');
+            return dateObj.toLocaleDateString('id-ID', options);
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgColor = type === 'success' ? 'bg-slate-900 border-pitch-500' : 'bg-rose-600 border-rose-400';
+            const icon = type === 'success' ? '<i class="fa-solid fa-circle-check text-pitch-400"></i>' : '<i class="fa-solid fa-circle-exclamation text-white"></i>';
+            
+            toast.className = `${bgColor} border-l-4 text-white px-4 py-3 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2.5 transform transition-all duration-300 translate-y-[-10px] opacity-0`;
+            toast.innerHTML = `${icon} <span>${message}</span>`;
+            
+            container.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-[-10px]', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-[-10px]');
+                setTimeout(() => toast.remove(), 300);
+            }, 2600);
+        }
+
+        // --- 4. MATCH INFO MANAGEMENT ---
+        function renderMatchInfo() {
+            const { date, time, location, totalCost, targetPlayers } = appState.matchInfo;
+            document.getElementById('disp-date').textContent = formatDateIndo(date);
+            document.getElementById('disp-time').textContent = time;
+            document.getElementById('disp-location').textContent = location;
+            document.getElementById('disp-target').textContent = targetPlayers;
+
+            // Populate form inputs
+            document.getElementById('input-date').value = date;
+            document.getElementById('input-time').value = time;
+            document.getElementById('input-location').value = location;
+            document.getElementById('input-cost').value = totalCost;
+            document.getElementById('input-target').value = targetPlayers;
+        }
+
+        function toggleEditMatch() {
+            const viewMode = document.getElementById('match-view-mode');
+            const editMode = document.getElementById('match-edit-mode');
+            const btn = document.getElementById('btn-toggle-edit-match');
+
+            if (editMode.classList.contains('hidden')) {
+                viewMode.classList.add('hidden');
+                editMode.classList.remove('hidden');
+                btn.innerHTML = '<i class="fa-solid fa-xmark"></i> Tutup';
+            } else {
+                viewMode.classList.remove('hidden');
+                editMode.classList.add('hidden');
+                btn.innerHTML = '<i class="fa-solid fa-pen-to-square"></i> Edit Info';
+            }
+        }
+
+        function saveMatchInfo(e) {
+            e.preventDefault();
+            appState.matchInfo = {
+                date: document.getElementById('input-date').value,
+                time: document.getElementById('input-time').value.trim(),
+                location: document.getElementById('input-location').value.trim(),
+                totalCost: parseInt(document.getElementById('input-cost').value) || 0,
+                targetPlayers: parseInt(document.getElementById('input-target').value) || 12
+            };
+            saveState();
+            renderAll();
+            toggleEditMatch();
+            showToast('Info pertandingan berhasil diperbarui!');
+        }
+
+        // --- 5. CALCULATOR & FINANCIAL LOGIC ---
+        function getFinancialStats() {
+            const totalCost = appState.matchInfo.totalCost;
+            const targetPlayers = appState.matchInfo.targetPlayers;
+            const hadirPlayers = appState.players.filter(p => p.status === 'Hadir');
+            const hadirCount = hadirPlayers.length;
+            
+            // Pembulatan ke atas ke ribuan terdekat agar tidak nombok
+            const rawPerPerson = hadirCount > 0 ? totalCost / hadirCount : 0;
+            const perPerson = hadirCount > 0 ? Math.ceil(rawPerPerson / 1000) * 1000 : 0;
+
+            const paidHadirCount = hadirPlayers.filter(p => p.paid).length;
+            // Juga hitung jika ada cadangan yang terlanjur bayar
+            const totalPaidPlayers = appState.players.filter(p => p.paid && p.status !== 'Batal').length;
+            
+            const collected = totalPaidPlayers * perPerson;
+            const shortage = Math.max(0, totalCost - collected);
+            const progressPercent = totalCost > 0 ? Math.min(100, Math.round((collected / totalCost) * 100)) : 0;
+
+            return {
+                totalCost,
+                targetPlayers,
+                hadirCount,
+                perPerson,
+                totalPaidPlayers,
+                collected,
+                shortage,
+                progressPercent
+            };
+        }
+
+        function renderCalculator() {
+            const stats = getFinancialStats();
+            
+            document.getElementById('badge-quota').textContent = `${stats.hadirCount} / ${stats.targetPlayers} Hadir`;
+            if (stats.hadirCount >= stats.targetPlayers) {
+                document.getElementById('badge-quota').className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-500 text-white shadow-xs';
+            } else {
+                document.getElementById('badge-quota').className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-pitch-500/20 text-pitch-300 border border-pitch-500/30';
+            }
+
+            document.getElementById('calc-total-cost').textContent = formatRupiah(stats.totalCost);
+            document.getElementById('calc-per-person').textContent = stats.hadirCount > 0 ? formatRupiah(stats.perPerson) : 'Rp 0';
+            document.getElementById('calc-paid-count').textContent = stats.totalPaidPlayers;
+            document.getElementById('calc-collected').textContent = formatRupiah(stats.collected);
+            document.getElementById('calc-shortage').textContent = stats.shortage === 0 && stats.totalCost > 0 ? 'LUNAS! 🎉' : formatRupiah(stats.shortage);
+            
+            document.getElementById('calc-progress-text').textContent = `${stats.progressPercent}%`;
+            document.getElementById('calc-progress-bar').style.width = `${stats.progressPercent}%`;
+        }
+
+        // --- 6. PLAYER MANAGEMENT ---
+        function addPlayer(e) {
+            e.preventDefault();
+            const nameInput = document.getElementById('player-name');
+            const posInput = document.getElementById('player-pos');
+            const statusInput = document.getElementById('player-status');
+            const paidInput = document.getElementById('player-paid');
+
+            const name = nameInput.value.trim();
+            if (!name) return;
+
+            const newPlayer = {
+                id: Date.now(),
+                name: name,
+                pos: posInput.value,
+                status: statusInput.value,
+                paid: paidInput.checked
+            };
+
+            appState.players.push(newPlayer);
+            saveState();
+            
+            // Reset input form
+            nameInput.value = '';
+            paidInput.checked = false;
+            
+            renderAll();
+            showToast(`${name} ditambahkan ke daftar!`);
+        }
+
+        function cycleStatus(id) {
+            const player = appState.players.find(p => p.id === id);
+            if (!player) return;
+            const order = ['Hadir', 'Cadangan', 'Batal'];
+            const nextIdx = (order.indexOf(player.status) + 1) % order.length;
+            player.status = order[nextIdx];
+            saveState();
+            renderAll();
+        }
+
+        function togglePaid(id) {
+            const player = appState.players.find(p => p.id === id);
+            if (!player) return;
+            player.paid = !player.paid;
+            saveState();
+            renderAll();
+            showToast(player.paid ? `${player.name} ditandai LUNAS` : `${player.name} ditandai Belum Bayar`);
+        }
+
+        function deletePlayer(id) {
+            const player = appState.players.find(p => p.id === id);
+            appState.players = appState.players.filter(p => p.id !== id);
+            saveState();
+            renderAll();
+            if (player) showToast(`${player.name} dihapus dari list`);
+        }
+
+        function setFilter(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-chip').forEach(btn => {
+                btn.className = 'filter-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200 whitespace-nowrap transition';
+            });
+            const activeBtn = document.getElementById(`filter-${filter}`);
+            if (activeBtn) {
+                activeBtn.className = 'filter-chip px-3 py-1.5 rounded-full text-xs font-bold bg-slate-800 text-white whitespace-nowrap transition';
+            }
+            renderPlayerList();
+        }
+
+        function getPosBadge(pos) {
+            const map = {
+                'Kiper': { bg: 'bg-amber-100 text-amber-800 border-amber-200', icon: '🧤' },
+                'Anchor': { bg: 'bg-blue-100 text-blue-800 border-blue-200', icon: '🛡️' },
+                'Flank': { bg: 'bg-purple-100 text-purple-800 border-purple-200', icon: '⚡' },
+                'Pivot': { bg: 'bg-rose-100 text-rose-800 border-rose-200', icon: '🎯' },
+                'Bebas': { bg: 'bg-slate-100 text-slate-700 border-slate-200', icon: '⚽' }
+            };
+            const item = map[pos] || map['Bebas'];
+            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border ${item.bg}">${item.icon} ${pos}</span>`;
+        }
+
+        function renderPlayerList() {
+            const container = document.getElementById('player-list-container');
+            
+            // Update counters
+            const hadirCount = appState.players.filter(p => p.status === 'Hadir').length;
+            const cadanganCount = appState.players.filter(p => p.status === 'Cadangan').length;
+            const unpaidCount = appState.players.filter(p => p.status === 'Hadir' && !p.paid).length;
+
+            document.getElementById('tab-count-all').textContent = appState.players.length;
+            document.getElementById('count-hadir').textContent = hadirCount;
+            document.getElementById('count-cadangan').textContent = cadanganCount;
+            document.getElementById('count-unpaid').textContent = unpaidCount;
+
+            // Sort: Hadir first, then Cadangan, then Batal
+            const statusWeight = { 'Hadir': 1, 'Cadangan': 2, 'Batal': 3 };
+            let filtered = [...appState.players].sort((a, b) => statusWeight[a.status] - statusWeight[b.status]);
+
+            if (currentFilter === 'Hadir') {
+                filtered = filtered.filter(p => p.status === 'Hadir');
+            } else if (currentFilter === 'Cadangan') {
+                filtered = filtered.filter(p => p.status === 'Cadangan');
+            } else if (currentFilter === 'BelumBayar') {
+                filtered = filtered.filter(p => p.status === 'Hadir' && !p.paid);
+            }
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl p-8 text-center border border-dashed border-slate-300">
+                        <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-2 text-xl">
+                            <i class="fa-solid fa-users-slash"></i>
+                        </div>
+                        <p class="text-sm font-bold text-slate-700">Belum ada pemain di kategori ini</p>
+                        <p class="text-xs text-slate-500 mt-1">Tambahkan pemain lewat form di atas.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            let hadirIndex = 0;
+            container.innerHTML = filtered.map((player) => {
+                if (player.status === 'Hadir') hadirIndex++;
+                const numberBadge = player.status === 'Hadir' 
+                    ? `<span class="w-6 h-6 rounded-full bg-pitch-600 text-white text-xs font-bold flex items-center justify-center shrink-0">${hadirIndex}</span>`
+                    : `<span class="w-6 h-6 rounded-full bg-slate-200 text-slate-500 text-xs font-bold flex items-center justify-center shrink-0">-</span>`;
+
+                const statusStyles = {
+                    'Hadir': 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100',
+                    'Cadangan': 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100',
+                    'Batal': 'bg-rose-50 text-rose-600 border-rose-200 hover:bg-rose-100'
+                };
+                const statusIcons = {
+                    'Hadir': '✅ Hadir',
+                    'Cadangan': '⏳ Cadangan',
+                    'Batal': '❌ Batal'
+                };
+
+                const paidBtnClass = player.paid
+                    ? 'bg-pitch-600 text-white border-pitch-600 shadow-xs'
+                    : 'bg-white text-slate-500 border-slate-300 hover:border-pitch-500 hover:text-pitch-600';
+
+                const rowOpacity = player.status === 'Batal' ? 'opacity-60 bg-slate-50' : 'bg-white';
+
+                return `
+                    <div class="${rowOpacity} rounded-xl p-3 shadow-xs border border-slate-200/80 flex items-center justify-between gap-2 transition">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            ${numberBadge}
+                            <div class="min-w-0">
+                                <p class="font-bold text-sm text-slate-800 truncate ${player.status === 'Batal' ? 'line-through text-slate-400' : ''}">${player.name}</p>
+                                <div class="flex items-center gap-1.5 mt-1">
+                                    ${getPosBadge(player.pos)}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <!-- Tombol Toggle Status Kehadiran -->
+                            <button onclick="cycleStatus(${player.id})" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition active:scale-95 ${statusStyles[player.status]}" title="Klik untuk ubah status">
+                                ${statusIcons[player.status]}
+                            </button>
+
+                            <!-- Tombol Toggle Bayar -->
+                            <button onclick="togglePaid(${player.id})" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition active:scale-95 flex items-center gap-1 ${paidBtnClass}" title="Klik untuk ubah status pembayaran">
+                                <i class="fa-solid ${player.paid ? 'fa-check-double' : 'fa-money-bill-wave'}"></i>
+                                <span class="hidden sm:inline">${player.paid ? 'Lunas' : 'Bayar'}</span>
+                            </button>
+
+                            <!-- Tombol Hapus -->
+                            <button onclick="deletePlayer(${player.id})" class="w-8 h-8 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition" title="Hapus Pemain">
+                                <i class="fa-solid fa-trash-can text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // --- 7. TEAM GENERATOR (ACAK TIM ADIL) ---
+        function shuffleArray(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function generateTeams() {
+            const numTeams = parseInt(document.getElementById('team-count-select').value) || 2;
+            const hadirPlayers = appState.players.filter(p => p.status === 'Hadir');
+
+            const teams = Array.from({ length: numTeams }, (_, i) => ({
+                name: `TIM ${String.fromCharCode(65 + i)}`, // TIM A, TIM B, TIM C
+                players: []
+            }));
+
+            if (hadirPlayers.length === 0) {
+                appState.generatedTeams = teams;
+                renderTeams();
+                return;
+            }
+
+            // Pisahkan berdasarkan posisi agar distribusi merata (terutama Kiper)
+            const keepers = shuffleArray(hadirPlayers.filter(p => p.pos === 'Kiper'));
+            const anchors = shuffleArray(hadirPlayers.filter(p => p.pos === 'Anchor'));
+            const flanks = shuffleArray(hadirPlayers.filter(p => p.pos === 'Flank'));
+            const pivots = shuffleArray(hadirPlayers.filter(p => p.pos === 'Pivot'));
+            const bebas = shuffleArray(hadirPlayers.filter(p => p.pos === 'Bebas'));
+
+            // Gabungkan berurutan per kategori lalu distribusikan secara snake/round-robin ke tim dengan anggota paling sedikit
+            const orderedPool = [...keepers, ...anchors, ...pivots, ...flanks, ...bebas];
+
+            orderedPool.forEach((player) => {
+                // Cari tim dengan jumlah pemain paling sedikit saat ini
+                teams.sort((a, b) => a.players.length - b.players.length);
+                teams[0].players.push(player);
+            });
+
+            // Kembalikan urutan nama tim (TIM A, TIM B, TIM C)
+            teams.sort((a, b) => a.name.localeCompare(b.name));
+            
+            // Urutkan pemain di dalam tiap tim agar Kiper berada di urutan paling atas
+            teams.forEach(t => {
+                t.players.sort((a, b) => (a.pos === 'Kiper' ? -1 : b.pos === 'Kiper' ? 1 : 0));
+            });
+
+            appState.generatedTeams = teams;
+            saveState();
+            renderTeams();
+            showToast(`Berhasil mengacak menjadi ${numTeams} tim!`);
+        }
+
+        function renderTeams() {
+            const container = document.getElementById('teams-output');
+            const hadirCount = appState.players.filter(p => p.status === 'Hadir').length;
+
+            if (hadirCount < 2) {
+                container.innerHTML = `
+                    <div class="col-span-full py-8 text-center bg-slate-50 rounded-xl border border-dashed border-slate-300">
+                        <p class="text-sm font-bold text-slate-700">Minimal butuh 2 pemain berstatus "Hadir" untuk mengacak tim.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            if (!appState.generatedTeams || appState.generatedTeams.length === 0) {
+                generateTeams();
+                return;
+            }
+
+            const teamColors = [
+                { header: 'bg-pitch-600 text-white', border: 'border-pitch-200', badge: 'bg-pitch-100 text-pitch-800', jersey: '🟢 Rompi Hijau / Gelap' },
+                { header: 'bg-blue-600 text-white', border: 'border-blue-200', badge: 'bg-blue-100 text-blue-800', jersey: '🔵 Rompi Biru / Terang' },
+                { header: 'bg-amber-500 text-white', border: 'border-amber-200', badge: 'bg-amber-100 text-amber-800', jersey: '🟡 Rompi Kuning / Bebas' }
+            ];
+
+            container.innerHTML = appState.generatedTeams.map((team, idx) => {
+                const style = teamColors[idx % teamColors.length];
+                return `
+                    <div class="rounded-xl border ${style.border} overflow-hidden bg-white shadow-xs">
+                        <div class="${style.header} px-3.5 py-2.5 flex items-center justify-between">
+                            <div>
+                                <h4 class="font-extrabold text-sm tracking-wide">${team.name}</h4>
+                                <p class="text-[11px] opacity-90">${style.jersey}</p>
+                            </div>
+                            <span class="text-xs font-bold bg-black/20 px-2.5 py-1 rounded-lg">${team.players.length} Pemain</span>
+                        </div>
+                        <ul class="divide-y divide-slate-100 p-2">
+                            ${team.players.map((p, i) => `
+                                <li class="py-2 px-2 flex items-center justify-between text-xs">
+                                    <span class="font-bold text-slate-700">${i + 1}. ${p.name}</span>
+                                    ${getPosBadge(p.pos)}
+                                </li>
+                            `).join('')}
+                        </ul>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // --- 8. TABS SWITCHING ---
+        function switchTab(tab) {
+            const viewAbsensi = document.getElementById('view-absensi');
+            const viewTeams = document.getElementById('view-teams');
+            const btnAbsensi = document.getElementById('tab-btn-absensi');
+            const btnTeams = document.getElementById('tab-btn-teams');
+
+            if (tab === 'absensi') {
+                viewAbsensi.classList.remove('hidden');
+                viewTeams.classList.add('hidden');
+                btnAbsensi.className = 'flex-1 py-2.5 text-xs sm:text-sm font-bold rounded-lg bg-white text-pitch-700 shadow-sm transition flex items-center justify-center gap-2';
+                btnTeams.className = 'flex-1 py-2.5 text-xs sm:text-sm font-bold rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-2';
+            } else {
+                viewAbsensi.classList.add('hidden');
+                viewTeams.classList.remove('hidden');
+                btnTeams.className = 'flex-1 py-2.5 text-xs sm:text-sm font-bold rounded-lg bg-white text-pitch-700 shadow-sm transition flex items-center justify-center gap-2';
+                btnAbsensi.className = 'flex-1 py-2.5 text-xs sm:text-sm font-bold rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-2';
+                if (!appState.generatedTeams || appState.generatedTeams.length === 0) {
+                    generateTeams();
+                } else {
+                    renderTeams();
+                }
+            }
+        }
+
+        // --- 9. WHATSAPP EXPORT (CLIPBOARD) ---
+        function fallbackCopyText(text) {
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            textArea.style.position = "fixed";
+            textArea.style.left = "-9999px";
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                showToast('Format WhatsApp berhasil disalin! Siap paste ke grup WA.');
+            } catch (err) {
+                showToast('Gagal menyalin teks', 'error');
+            }
+            document.body.removeChild(textArea);
+        }
+
+        function copyWhatsAppSummary() {
+            const { date, time, location, targetPlayers } = appState.matchInfo;
+            const stats = getFinancialStats();
+            
+            const hadir = appState.players.filter(p => p.status === 'Hadir');
+            const cadangan = appState.players.filter(p => p.status === 'Cadangan');
+
+            let text = `⚽ *ABSENSI FUN FUTSAL* ⚽\n`;
+            text += `━━━━━━━━━━━━━━━━━━━━\n`;
+            text += `📅 *Hari/Tgl:* ${formatDateIndo(date)}\n`;
+            text += `⏰ *Jam:* ${time}\n`;
+            text += `📍 *Lokasi:* ${location}\n`;
+            text += `💰 *Sewa Lapangan:* ${formatRupiah(stats.totalCost)}\n`;
+            text += `💵 *Patungan:* ~${formatRupiah(stats.perPerson)} / orang (${hadir.length}/${targetPlayers} slot)\n`;
+            text += `━━━━━━━━━━━━━━━━━━━━\n\n`;
+
+            text += `✅ *LIST PEMAIN FIX (${hadir.length}/${targetPlayers}):*\n`;
+            if (hadir.length === 0) {
+                text += `_Belum ada pemain mendaftar_\n`;
+            } else {
+                hadir.forEach((p, idx) => {
+                    const payBadge = p.paid ? '✅ LUNAS' : '⏳ Belum';
+                    const posLabel = p.pos === 'Kiper' ? ' [GK]' : '';
+                    text += `${idx + 1}. ${p.name}${posLabel} (${payBadge})\n`;
+                });
+            }
+
+            if (cadangan.length > 0) {
+                text += `\n⏳ *WAITING LIST / CADANGAN:*\n`;
+                cadangan.forEach((p, idx) => {
+                    text += `${idx + 1}. ${p.name} (${p.pos})\n`;
+                });
+            }
+
+            text += `\n📊 *STATUS KAS:*\n`;
+            text += `• Terkumpul: ${formatRupiah(stats.collected)}\n`;
+            text += `• Kekurangan: ${stats.shortage === 0 && stats.totalCost > 0 ? 'LUNAS 🎉' : formatRupiah(stats.shortage)}\n\n`;
+            text += `_Yang belum list atau mau ganti posisi silakan lanjutkan list di atas!_ 🔥`;
+
+            fallbackCopyText(text);
+        }
+
+        function copyWhatsAppTeams() {
+            if (!appState.generatedTeams || appState.generatedTeams.length === 0) {
+                generateTeams();
+            }
+            const { date, time, location } = appState.matchInfo;
+            let text = `👕 *PEMBAGIAN TIM FUTSAL* 👕\n`;
+            text += `📅 ${formatDateIndo(date)} | ⏰ ${time}\n`;
+            text += `📍 ${location}\n`;
+            text += `━━━━━━━━━━━━━━━━━━━━\n\n`;
+
+            appState.generatedTeams.forEach((team) => {
+                text += `*${team.name}* (${team.players.length} Pemain):\n`;
+                team.players.forEach((p, i) => {
+                    const gkTag = p.pos === 'Kiper' ? ' 🧤(GK)' : ` (${p.pos})`;
+                    text += `${i + 1}. ${p.name}${gkTag}\n`;
+                });
+                text += `\n`;
+            });
+
+            text += `_Datang 15 menit sebelum kick-off untuk pemanasan!_ ⚽🔥`;
+            fallbackCopyText(text);
+        }
+
+        // --- 10. RESET MODAL & ACTIONS ---
+        function openResetModal() {
+            const modal = document.getElementById('reset-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeResetModal() {
+            const modal = document.getElementById('reset-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function resetAttendanceOnly() {
+            appState.players = appState.players.map(p => ({
+                ...p,
+                status: 'Cadangan',
+                paid: false
+            }));
+            appState.generatedTeams = [];
+            saveState();
+            renderAll();
+            closeResetModal();
+            showToast('Status kehadiran & bayar berhasil di-reset untuk pekan baru!');
+        }
+
+        function resetAllData() {
+            appState.players = [];
+            appState.generatedTeams = [];
+            saveState();
+            renderAll();
+            closeResetModal();
+            showToast('Daftar pemain telah dikosongkan!');
+        }
+
+        // --- 11. INITIALIZE APP ---
+        function renderAll() {
+            renderMatchInfo();
+            renderCalculator();
+            renderPlayerList();
+            if (!document.getElementById('view-teams').classList.contains('hidden')) {
+                renderTeams();
+            }
+        }
+
+        window.onload = function() {
+            renderAll();
+        };
+    </script>
+</body>
+</html>
